@@ -8,13 +8,18 @@ app = FastAPI()
 
 # Allow your frontend origin
 origins = [
+    "https://bcapi.patriots.ng",
+    "http://bcapi.patriots.ng",
     "https://socialhub.pxxl.xyz",
     "http://localhost:5173",
     "http://localhost:8080",
     "http://localhost:8081",
     "http://127.0.0.1:5173",
     "http://127.0.0.1:8000",
+    "http://127.0.0.1:8080",
     "http://127.0.0.1:8081",
+    "http://192.168.137.1:8080",
+    "http://192.168.1.106:8080",
     # "https://socialhub-backend-se80.onrender.com",
     "https://social-hub-frontend-kappa.vercel.app"
 ]

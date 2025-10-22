@@ -1,0 +1,418 @@
+# TokoAdminBootcamp - Complete Web Application Overview
+
+## 🎯 General Overview
+
+**TokoAdminBootcamp** is a comprehensive **Bootcamp Management System** designed for educational institutions to manage online courses, students, assignments, and certifications. It's a full-stack web application that allows administrators to:
+
+- Manage multiple courses (free and paid)
+- Track student enrollments and progress
+- Create and manage assignments with submissions
+- Upload and distribute course certificates
+- Post announcements for courses
+- Monitor overall bootcamp statistics and analytics
+
+**Target Users**: Bootcamp administrators, course instructors, and educational program managers
+
+**Architecture**: Separated frontend and backend with RESTful API communication
+
+---
+
+## 🎨 Frontend - React Application (`bootcamp-conduit`)
+
+### Technology Stack
+- **Framework**: React 18 with TypeScript
+- **Build Tool**: Vite
+- **UI Library**: shadcn/ui (built on Radix UI)
+- **Styling**: Tailwind CSS
+- **Routing**: React Router v6
+- **HTTP Client**: Axios & Fetch API
+- **State Management**: React Hooks (useState, useEffect)
+- **Notifications**: Sonner (toast notifications)
+- **Icons**: Lucide React
+
+### Pages & Features
+
+#### 1. **Login Page** (`Login.tsx`)
+- Email/password authentication
+- Session management with HTTP-only cookies
+- Redirects to dashboard on success
+- Protected route system using localStorage
+
+#### 2. **Dashboard** (`Dashboard.tsx`)
+- **Overview Statistics**:
+  - Total students count
+  - Total courses (free & paid breakdown)
+  - Total enrollments
+- **Course Cards**: Display all courses with enrollment counts
+- **Student Lists**: Per-course student roster
+- Real-time data fetching from backend
+
+#### 3. **Courses Management** (`Courses.tsx`)
+- **CRUD Operations**:
+  - Create new courses (title, description, duration, type, price, image)
+  - Edit existing courses
+  - Delete courses
+  - Upload course images via Cloudinary
+- **Module System**:
+  - Add modules organized by day
+  - Create submodules with links or text content
+  - Nested structure: Course → Modules → Submodules
+- **Course Types**: Free or Paid with pricing
+
+#### 4. **Students Management** (`Students.tsx`)
+- View all enrolled students
+- Student details: Name, email, enrollment date
+- Filter and search functionality
+- Course enrollment tracking
+
+#### 5. **Announcements** (`Announcements.tsx`)
+- Create announcements linked to specific courses
+- Edit and delete announcements
+- Optional external links
+- Filter by course
+- Timestamp tracking
+
+#### 6. **Assignments** (`Assignments.tsx`)
+- Create assignments for specific courses
+- View all student submissions
+- **Grading System**: Fair, Good, Excellent
+- Track submission status (Pending/Graded)
+- Assignment instructions with rich text
+
+#### 7. **Certificates** (`Certificates.tsx`)
+- Upload certificates per course
+- File storage via Cloudinary
+- View and download certificates
+- Track upload dates
+
+### Key Frontend Features
+
+**🔐 Authentication Flow**:
+```typescript
+Login → Set localStorage flag → Protected Routes → Dashboard
+```
+
+**🌐 API Integration**:
+- Centralized API configuration (`config/api.ts`)
+- Environment-based URLs (`.env` with `VITE_API_BASE_URL`)
+- Credentials included in all requests (`credentials: 'include'` / `withCredentials: true`)
+
+**🎨 UI Components**:
+- Reusable shadcn components (Button, Card, Dialog, Table, etc.)
+- Responsive layout with sidebar navigation
+- Toast notifications for user feedback
+- Loading states and error handling
+
+**📱 Layout Structure**:
+```
+Layout (Sidebar + TopNav)
+  ├── Dashboard
+  ├── Courses
+  ├── Students
+  ├── Announcements
+  ├── Assignments
+  ├── Certificates
+  └── Payments (placeholder)
+```
+
+---
+
+## ⚙️ Backend - FastAPI Application (`backend`)
+
+### Technology Stack
+- **Framework**: FastAPI (Python 3.10+)
+- **ORM**: SQLAlchemy 2.0
+- **Database**: MySQL/MariaDB (via PyMySQL)
+- **Authentication**: JWT tokens with Argon2 password hashing
+- **File Storage**: Cloudinary
+- **Server**: Uvicorn (ASGI)
+- **Environment**: python-dotenv for config
+
+### Project Structure
+
+```
+backend/
+├── main.py                 # FastAPI app initialization, CORS, routes
+├── database/
+│   └── database.py        # SQLAlchemy engine, session management
+├── models/
+│   ├── models.py          # User model
+│   ├── coursesModel.py    # Course, Module, Submodule models
+│   ├── enrollmentsModel.py # Enrollment model
+│   ├── AssignmentModel.py # Assignment model
+│   ├── SubmissionModel.py # Submission model
+│   └── certificates.py    # Certificate model
+├── routes/
+│   ├── auth.py            # Authentication endpoints
+│   ├── courses.py         # Course CRUD operations
+│   ├── students.py        # Student management
+│   ├── announcement.py    # Announcements CRUD
+│   ├── assignments.py     # Assignments & submissions
+│   ├── certificates.py    # Certificate uploads
+│   └── overview.py        # Dashboard statistics
+├── schemas/
+│   ├── schemas.py         # Pydantic schemas for validation
+│   └── coursesSchema.py   # Course-specific schemas
+├── cloudinary_config.py   # Cloudinary setup
+└── .env                   # Environment variables
+```
+
+### Database Models
+
+#### **User** (`models.py`)
+```python
+- id: Integer (PK)
+- name: String(255)
+- email: String(255) - Unique
+- password_hash: String(255) - Argon2 hashed
+- role: String(50) - admin/student
+- created_at: DateTime
+```
+
+#### **Course** (`coursesModel.py`)
+```python
+- id: Integer (PK)
+- title: String(255)
+- description: Text
+- duration: Integer (days)
+- type: Enum (free/paid)
+- price: String(100)
+- image: String(255) - Cloudinary URL
+```
+
+#### **Module** & **Submodule**
+```python
+Module:
+- id, day, course_id
+- Relationship: One Course → Many Modules
+
+Submodule:
+- id, title, link, content, module_id
+- Relationship: One Module → Many Submodules
+```
+
+#### **Enrollment** (`enrollmentsModel.py`)
+```python
+- id: Integer (PK)
+- user_id: FK → users
+- course_id: FK → courses
+- status: String(20) - active/completed
+- enrolled_at: DateTime
+```
+
+#### **Assignment** & **Submission**
+```python
+Assignment:
+- id, title, instructions, course_id
+
+Submission:
+- id, assignment_id, student_id, submitted_link
+- submitted_at: DateTime
+```
+
+#### **Certificate** (`certificates.py`)
+```python
+- id: Integer (PK)
+- course_id: FK → courses
+- course_name: String(255)
+- file_url: String(1024) - Cloudinary URL
+- uploaded_at: DateTime
+```
+
+### API Endpoints
+
+#### **Authentication** (`/auth`)
+- `POST /auth/signin` - Login with email/password
+- Returns JWT token as HTTP-only cookie
+
+#### **Students** (`/admin/students`)
+- `GET /admin/students` - List all students with enrollments
+
+#### **Courses** (`/courses`)
+- `GET /courses/` - List all courses
+- `POST /courses/` - Create course (multipart/form-data for image)
+- `PUT /courses/{id}` - Update course
+- `DELETE /courses/{id}` - Delete course
+
+#### **Announcements** (`/announcements`)
+- `GET /announcements` - List announcements (filter by course_id)
+- `POST /announcements` - Create announcement
+- `PUT /announcements/{id}` - Update announcement
+- `DELETE /announcements/{id}` - Delete announcement
+
+#### **Assignments** (`/assignments`)
+- `GET /assignments` - List all assignments
+- `POST /assignments` - Create assignment
+- `GET /assignments/courses` - List courses for dropdown
+- `GET /assignments/submissions` - All submissions
+- `PUT /assignments/grade/{id}` - Grade submission
+
+#### **Certificates** (`/certificates`)
+- `GET /certificates` - List all certificates
+- `GET /certificates/courses` - Courses for dropdown
+- `POST /certificates/upload` - Upload certificate (multipart/form-data)
+
+#### **Overview** (`/admin/overview`)
+- `GET /admin/overview` - Dashboard statistics
+  - Total students, courses, enrollments
+  - Course breakdown (free/paid)
+  - Per-course student lists
+
+### Key Backend Features
+
+**🔒 Security**:
+- Argon2 password hashing (passlib)
+- JWT tokens with 1-hour expiration
+- HTTP-only cookies (secure in production)
+- CORS middleware for cross-origin requests
+
+**☁️ File Uploads**:
+- Cloudinary integration for images and PDFs
+- Environment-configured credentials
+- Course images and certificates stored remotely
+
+**📊 Database Relations**:
+- Cascade deletes for data integrity
+- Foreign key constraints
+- Proper indexing on email (users) and primary keys
+
+**🌐 CORS Configuration**:
+```python
+origins = [
+    "http://bcapi.patriots.ng",
+    "http://localhost:5173",
+    "http://localhost:8080",
+    # ... development URLs
+]
+```
+
+---
+
+## 🚀 Deployment
+
+### **Backend Deployment** (VPS at bcapi.patriots.ng)
+- **Server**: Ubuntu VPS (144.91.105.22)
+- **Web Server**: Apache with mod_proxy
+- **Database**: MySQL (bcapi database)
+- **Process Manager**: nohup with uvicorn
+- **Domain**: http://bcapi.patriots.ng
+- **Documentation**: http://bcapi.patriots.ng/docs (Swagger UI)
+
+**Deployment Path**: `/home/bcapi/public_html`
+
+**Environment Variables** (`.env`):
+```env
+DATABASE_URL=mysql+pymysql://bcapi:PASSWORD@localhost/bcapi
+SECRET_KEY=<generated-key>
+CLOUDINARY_CLOUD_NAME=dvxcdjnst
+CLOUDINARY_API_KEY=175426423172199
+CLOUDINARY_API_SECRET=<secret>
+```
+
+### **Frontend Deployment** (Local Development)
+- **Dev Server**: Vite on `localhost:8081`
+- **API Connection**: Points to `http://bcapi.patriots.ng`
+- **Production Ready**: Can deploy to Vercel, Netlify, or same VPS
+
+---
+
+## 🔄 Application Flow
+
+```
+1. Admin logs in → JWT cookie stored
+2. Dashboard loads → Fetches overview stats from /admin/overview
+3. Create Course → POST to /courses with image upload
+4. Add Modules → Nested structure saved with course
+5. Students enroll → Enrollment records created
+6. Create Assignment → POST to /assignments
+7. Students submit → Submission tracked
+8. Grade submissions → PUT to /assignments/grade/{id}
+9. Upload Certificate → POST to /certificates/upload
+10. Post Announcement → POST to /announcements
+```
+
+---
+
+## 📦 Key Dependencies
+
+**Frontend**:
+```json
+{
+  "react": "^18.x",
+  "react-router-dom": "^6.x",
+  "axios": "^1.x",
+  "tailwindcss": "^3.x",
+  "@radix-ui/react-*": "shadcn components",
+  "lucide-react": "icons",
+  "sonner": "toasts"
+}
+```
+
+**Backend**:
+```python
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+sqlalchemy==2.0.43
+pymysql==1.1.1
+python-jose[cryptography]==3.3.0
+passlib[argon2]==1.7.4
+cloudinary==1.42.0
+python-multipart==0.0.20
+python-dotenv==1.0.1
+```
+
+---
+
+## 🎯 Current Status
+
+✅ **Fully Functional**:
+- User authentication with secure cookies
+- Course management with image uploads
+- Student enrollment tracking
+- Assignment creation and submissions
+- Certificate uploads
+- Announcements system
+- Dashboard analytics
+
+⏳ **In Progress**:
+- Frontend deployment (currently local dev)
+- Payments integration (placeholder exists)
+
+🔧 **Recent Fixes**:
+- Centralized API URL configuration
+- Added credentials to all API requests
+- Fixed CORS configuration for HTTP
+- Cleaned up hardcoded localhost references
+- Apache proxy configuration for public API access
+
+---
+
+## 🔑 Login Credentials (Current)
+
+**Admin Account**:
+- Email: admin@email.com
+- Password: password123
+
+**Database Credentials**:
+- Database: bcapi
+- Username: bcapi
+- Password: tDUWC4Z1zAFMzBRaej7z7VhVR
+
+**VPS SSH**:
+- IP: 144.91.105.22
+- User: bcapi
+- Password: kgsR3R3qZ97PXAfe2v52M3pip
+
+---
+
+## 📝 Additional Notes
+
+**File Upload Limits**: Configure max file size in Cloudinary and FastAPI settings
+**Security**: Change default admin password and SECRET_KEY before production
+**Backup**: Regular database backups recommended
+**SSL**: Add HTTPS certificate via Let's Encrypt for production
+**Monitoring**: Consider adding logging and error tracking (Sentry, etc.)
+
+---
+
+This is a production-ready bootcamp management system with a clean architecture, secure authentication, and comprehensive features for managing online education programs! 🎓

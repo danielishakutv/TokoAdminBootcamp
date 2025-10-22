@@ -63,30 +63,40 @@ def verify_password(plain_password: str, hashed_password: str):
 
 @router.post("/signin")
 def signin(user: schemas.UserLogin, db: Session = Depends(database.get_db)):
-    db_user = db.query(models.User).filter(models.User.email == user.email).first()
-    if not db_user or not verify_password(user.password, db_user.password_hash):
-        raise HTTPException(status_code=401, detail="Invalid credentials")
+    try:
+        db_user = db.query(models.User).filter(models.User.email == user.email).first()
+        if not db_user:
+            raise HTTPException(status_code=401, detail="User not found")
+        
+        if not verify_password(user.password, db_user.password_hash):
+            raise HTTPException(status_code=401, detail="Invalid password")
 
-    # Set token expiry
-    expire = datetime.now(timezone.utc) + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
-    token_data = {
-        "id": int(db_user.id),  
-        "email": db_user.email,   
-        "role": db_user.role,    
-        "exp": int(expire.timestamp())
-    }
-    token = jwt.encode(token_data, SECRET_KEY, algorithm=ALGORITHM)
-    # Attach token to response as cookie
-    response = JSONResponse({"msg": "Login successful"})
-    response.set_cookie(
-    key="access_token",
-    value=token,
-    httponly=True,          # protects from JavaScript access (XSS)
-    samesite="none",        # required if frontend + backend are on different domains
-    secure=True,            # ensures cookie is sent only over HTTPS
-    max_age=ACCESS_TOKEN_EXPIRE_MINUTES * 60,  # lifetime in seconds
-    expires=int(expire.timestamp()),           # exact expiry
-    path="/",               # restricts cookie to your API path
-    # domain="socialhub-backend-se80.onrender.com" # set this to your backend domain (or leave None on localhost)
-)
-    return response
+        # Set token expiry
+        expire = datetime.now(timezone.utc) + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
+        token_data = {
+            "id": int(db_user.id),  
+            "email": db_user.email,   
+            "role": db_user.role,    
+            "exp": int(expire.timestamp())
+        }
+        token = jwt.encode(token_data, SECRET_KEY, algorithm=ALGORITHM)
+        # Attach token to response as cookie
+        response = JSONResponse({"msg": "Login successful"})
+        response.set_cookie(
+        key="access_token",
+        value=token,
+        httponly=True,          # protects from JavaScript access (XSS)
+        samesite="lax",         # lax allows cookies for same-site requests
+        secure=False,           # set to False for HTTP (development), True for HTTPS (production)
+        max_age=ACCESS_TOKEN_EXPIRE_MINUTES * 60,  # lifetime in seconds
+        expires=int(expire.timestamp()),           # exact expiry
+        path="/",               # restricts cookie to your API path
+    )
+        return response
+    except HTTPException:
+        raise
+    except Exception as e:
+        print(f"Login error: {str(e)}")
+        import traceback
+        traceback.print_exc()
+        raise HTTPException(status_code=500, detail=f"Login error: {str(e)}")

@@ -8,7 +8,7 @@ class Submission(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     assignment_id = Column(Integer, ForeignKey("assignments.id", ondelete="CASCADE"), nullable=False)
-    student_id = Column(Integer, ForeignKey("users.id", ondelete="CASC5ADE"), nullable=False)
+    student_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
     submitted_link = Column(Text, nullable=False)
     submitted_at = Column(DateTime, default=datetime.utcnow)
 

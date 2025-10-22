@@ -25,7 +25,7 @@ class Enrollment(Base):
     id = Column(Integer, primary_key=True, index=True)
     user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"))
     course_id = Column(Integer, ForeignKey("courses.id", ondelete="CASCADE"))
-    status = Column(String, default="active")  # active | completed
+    status = Column(String(20), default="active")  # active | completed
     enrolled_at = Column(DateTime(timezone=True), default=func.now())
 
     user = relationship("User", back_populates="enrollments")
